@@ -3,3 +3,4 @@ target/
 .idea/
 .vscode/
 *.log
+opentelemetry-javaagent.jar
