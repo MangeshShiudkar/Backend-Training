@@ -34,8 +34,12 @@ const BACKENDS = ["http://localhost:4001", "http://localhost:4002"];
 // ---------------------------------------------------------------------
 // TODO: Round-robin backend selection
 // ---------------------------------------------------------------------
+let nextBackendIndex = 0;
+
 function pickBackend() {
-  throw new Error("pickBackend() is not implemented yet");
+  const backend = BACKENDS[nextBackendIndex];
+  nextBackendIndex = (nextBackendIndex + 1) % BACKENDS.length;
+  return backend;
 }
 
 // ---------------------------------------------------------------------
@@ -45,8 +49,32 @@ function pickBackend() {
 // bucket starts full with 5 tokens; max capacity is also 5), refilling
 // at 1 request/second. Return true if the request should be allowed,
 // false if it should be blocked.
+const tokenBuckets = new Map();
+const BUCKET_CAPACITY = 5;
+const REFILL_RATE_PER_SECOND = 1;
+
 function isAllowed(clientId) {
-  throw new Error("isAllowed() is not implemented yet");
+  const now = Date.now();
+  let bucket = tokenBuckets.get(clientId);
+
+  if (!bucket) {
+    bucket = { tokens: BUCKET_CAPACITY, lastRefillAt: now };
+    tokenBuckets.set(clientId, bucket);
+  } else {
+    const elapsedSeconds = (now - bucket.lastRefillAt) / 1000;
+    bucket.tokens = Math.min(
+      BUCKET_CAPACITY,
+      bucket.tokens + elapsedSeconds * REFILL_RATE_PER_SECOND
+    );
+    bucket.lastRefillAt = now;
+  }
+
+  if (bucket.tokens < 1) {
+    return false;
+  }
+
+  bucket.tokens -= 1;
+  return true;
 }
 
 // ---------------------------------------------------------------------
